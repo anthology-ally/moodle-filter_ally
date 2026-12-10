@@ -75,12 +75,15 @@ jobs:
       - name: Determine effective PHP and Moodle versions
         id: resolve_versions
         shell: bash
+        env:
+          INPUT_PHP_VERSION: ${{ github.event.inputs.phpversion }}
+          INPUT_MOODLE_BRANCH: ${{ github.event.inputs.moodlebranch }}
         run: |
           set -euo pipefail
 
-          php_version="${{ github.event.inputs.phpversion }}"
+          php_version="${INPUT_PHP_VERSION}"
           php_version="${php_version:-${{ env.DEFAULT_PHP_VERSION }}}"
-          moodle_branch="${{ github.event.inputs.moodlebranch }}"
+          moodle_branch="${INPUT_MOODLE_BRANCH}"
           branch="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
 
           if [[ -n "$moodle_branch" ]]; then
@@ -185,15 +188,16 @@ jobs:
 
       - name: Check for skip-openlms in commit message or manual input
         id: check_skip
+        # Event fields go through env, never ${{ }} inside run: a commit message is
+        # untrusted text, and ${{ }} is pasted into the script before bash parses it.
+        env:
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          INPUT_SKIP_OPENLMS: ${{ github.event.inputs.skipopenlms }}
         run: |
           skip="false"
           # Check commit message from event (push)
-          if echo "${{ github.event.head_commit.message }}" | grep -Eiq '\[?skip-openlms\]?'; then
+          if printf '%s\n' "$HEAD_COMMIT_MESSAGE" | grep -Eiq '\[?skip-openlms\]?'; then
             echo "Detected 'skip-openlms' in event commit message"
-            skip="true"
-          # Check PR title and body for pull_request events
-          elif echo "${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}" | grep -Eiq '\[?skip-openlms\]?'; then
-            echo "Detected 'skip-openlms' in PR title/body"
             skip="true"
           # Fallback: check latest commit in repo
           elif git log -1 --pretty=%B | grep -Eiq '\[?skip-openlms\]?'; then
@@ -201,7 +205,7 @@ jobs:
             skip="true"
           fi
 
-          if [[ "${{ github.event.inputs.skipopenlms }}" == "true" ]]; then
+          if [[ "$INPUT_SKIP_OPENLMS" == "true" ]]; then
             echo "Manual input to skip Open LMS plugins is enabled"
             skip="true"
           fi
