@@ -195,13 +195,9 @@ jobs:
           INPUT_SKIP_OPENLMS: ${{ github.event.inputs.skipopenlms }}
         run: |
           skip="false"
-          # Check commit message from event (push)
+          # Check commit message from event (push). Manual runs use the skipopenlms input below.
           if printf '%s\n' "$HEAD_COMMIT_MESSAGE" | grep -Eiq '\[?skip-openlms\]?'; then
             echo "Detected 'skip-openlms' in event commit message"
-            skip="true"
-          # Fallback: check latest commit in repo
-          elif git log -1 --pretty=%B | grep -Eiq '\[?skip-openlms\]?'; then
-            echo "Detected 'skip-openlms' in latest repo commit message"
             skip="true"
           fi
 
@@ -294,17 +290,17 @@ jobs:
         continue-on-error: false
         run: |
           echo "NOTE: Using Moodle branch ${{ steps.resolve_versions.outputs.moodle_branch }}"
-          moodle-plugin-ci add-plugin --branch ${{ steps.extract_branches.outputs.tool_ally_branch }} --clone=https://github.com/$GITHUB_REPOSITORY_OWNER/moodle-tool_ally
-          moodle-plugin-ci add-plugin --branch ${{ steps.extract_branches.outputs.report_allylti_branch }} --clone=https://github.com/$GITHUB_REPOSITORY_OWNER/moodle-report_allylti
+          moodle-plugin-ci add-plugin --branch "$TOOL_ALLY_BRANCH" --clone="https://github.com/$GITHUB_REPOSITORY_OWNER/moodle-tool_ally"
+          moodle-plugin-ci add-plugin --branch "$REPORT_ALLYLTI_BRANCH" --clone="https://github.com/$GITHUB_REPOSITORY_OWNER/moodle-report_allylti"
 
-          if [[ "${{ steps.check_skip.outputs.skip_openlms }}" == "false" ]]; then
-            if [[ -n "${{ steps.openlms_branches.outputs.branch_hsuforum }}" ]]; then
-              moodle-plugin-ci add-plugin --branch ${{ steps.openlms_branches.outputs.branch_hsuforum }} --clone=${{ steps.openlms_branches.outputs.repo_hsuforum }}
+          if [[ "$SKIP_OPENLMS" == "false" ]]; then
+            if [[ -n "$HSUFORUM_BRANCH" ]]; then
+              moodle-plugin-ci add-plugin --branch "$HSUFORUM_BRANCH" --clone="$HSUFORUM_REPO"
             else
               echo "Skipping hsuforum: no matching branch was found"
             fi
-            if [[ -n "${{ steps.openlms_branches.outputs.branch_snap }}" ]]; then
-              moodle-plugin-ci add-plugin --branch ${{ steps.openlms_branches.outputs.branch_snap }} --clone=${{ steps.openlms_branches.outputs.repo_snap }}
+            if [[ -n "$SNAP_BRANCH" ]]; then
+              moodle-plugin-ci add-plugin --branch "$SNAP_BRANCH" --clone="$SNAP_REPO"
             else
               echo "Skipping snap: no matching branch was found"
             fi
@@ -317,6 +313,14 @@ jobs:
         env:
           DB: ${{ matrix.database }}
           MOODLE_BRANCH: ${{ steps.resolve_versions.outputs.moodle_branch }}
+          # Branch names can come from the pushed ref, so pass them through env.
+          TOOL_ALLY_BRANCH: ${{ steps.extract_branches.outputs.tool_ally_branch }}
+          REPORT_ALLYLTI_BRANCH: ${{ steps.extract_branches.outputs.report_allylti_branch }}
+          SKIP_OPENLMS: ${{ steps.check_skip.outputs.skip_openlms }}
+          HSUFORUM_BRANCH: ${{ steps.openlms_branches.outputs.branch_hsuforum }}
+          HSUFORUM_REPO: ${{ steps.openlms_branches.outputs.repo_hsuforum }}
+          SNAP_BRANCH: ${{ steps.openlms_branches.outputs.branch_snap }}
+          SNAP_REPO: ${{ steps.openlms_branches.outputs.repo_snap }}
 
       #      - name: PHP Lint
       #        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
