@@ -21,6 +21,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: version.php must sit between the older and newer stable lines
         # Passed as env vars, never interpolated: branch names may contain $().
