@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Tag must be pushed from a MOODLE_*_STABLE branch
         # base_ref reaches the script as an env var, never interpolated into it:
