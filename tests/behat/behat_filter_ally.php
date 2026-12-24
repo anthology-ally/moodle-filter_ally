@@ -1037,7 +1037,8 @@ XPATH;
         $placeholderpath = "//*[contains(concat(' ', @class, ' '), ' ally-{$type} ')]";
         // Moodle builds from 15 Dec 2026 label posts with data-post-label (MDL-90150), older ones with aria-label.
         $postlabel = $posttitle . ' by ' . $postauthor;
-        $pathforum = '//div[@data-post-label="' . $postlabel . '" or @aria-label="' . $postlabel . '"]' . $placeholderpath;
+        $pathforum = '//div[@data-content="forum-post"]' .
+            '[@data-post-label="' . $postlabel . '" or @aria-label="' . $postlabel . '"]' . $placeholderpath;
         $pathadvancedforum = '//h4[contains(text(), "' . $posttitle . '")]/' .
             'ancestor::article[@data-author="' . $postauthor . '"]' . $placeholderpath;
         $pathadvancedforum .= '|//div[@class="hsuforum-post-title"][contains(text(), "' . $posttitle . '")]/' .
